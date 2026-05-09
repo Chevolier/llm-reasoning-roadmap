@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Reasoning 学习路线</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --green: #3fb950;
+            --yellow: #d29922;
+            --purple: #bc8cff;
+            --red: #f85149;
+            --orange: #f0883e;
+            --cyan: #39d353;
+            --pink: #f778ba;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, #1f1a35, #0d1117);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+        .header h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .header p { color: var(--text-muted); font-size: 1.1rem; }
+        
+        .progress-container {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: sticky;
+            top: 1rem;
+            z-index: 100;
+        }
+        .progress-bar {
+            height: 12px;
+            background: var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--pink), var(--purple));
+            border-radius: 6px;
+            transition: width 0.3s ease;
+        }
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .progress-stats {
+            display: flex;
+            gap: 2rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+        }
+        .stat-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+        }
+        
+        .phase {
+            margin-bottom: 2.5rem;
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .phase-header {
+            padding: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            user-select: none;
+            transition: background 0.2s;
+        }
+        .phase-header:hover { background: rgba(88,166,255,0.05); }
+        .phase-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        .phase-title { flex: 1; }
+        .phase-title h2 { font-size: 1.3rem; margin-bottom: 0.2rem; }
+        .phase-title .meta { font-size: 0.85rem; color: var(--text-muted); }
+        .phase-progress {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: right;
+            min-width: 60px;
+        }
+        .phase-chevron {
+            font-size: 1.2rem;
+            transition: transform 0.3s;
+            color: var(--text-muted);
+        }
+        .phase.open .phase-chevron { transform: rotate(90deg); }
+        .phase-body {
+            display: none;
+            padding: 0 1.5rem 1.5rem;
+        }
+        .phase.open .phase-body { display: block; }
+        
+        .section {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+        .section h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.8rem;
+            color: var(--accent);
+        }
+        .section h4 {
+            font-size: 0.95rem;
+            margin: 1rem 0 0.5rem;
+            color: var(--purple);
+        }
+        
+        .item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(48,54,61,0.5);
+        }
+        .item:last-child { border-bottom: none; }
+        .item input[type="checkbox"] {
+            width: 18px; height: 18px;
+            margin-top: 2px;
+            accent-color: var(--green);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .item-content { flex: 1; }
+        .item-content.done { text-decoration: line-through; opacity: 0.6; }
+        .item-content a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .item-content a:hover { text-decoration: underline; }
+        .tag {
+            display: inline-block;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-left: 0.5rem;
+        }
+        .tag-book { background: rgba(188,140,255,0.2); color: var(--purple); }
+        .tag-paper { background: rgba(240,136,62,0.2); color: var(--orange); }
+        .tag-video { background: rgba(248,81,73,0.2); color: var(--red); }
+        .tag-code { background: rgba(63,185,80,0.2); color: var(--green); }
+        .tag-key { background: rgba(247,120,186,0.2); color: var(--pink); }
+        .tag-new { background: rgba(88,166,255,0.2); color: var(--accent); }
+        
+        .exercise-box {
+            background: rgba(210,153,34,0.08);
+            border: 1px solid rgba(210,153,34,0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .note-box {
+            background: rgba(88,166,255,0.08);
+            border: 1px solid rgba(88,166,255,0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .note-box strong { color: var(--accent); }
+        
+        .reset-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .reset-btn:hover {
+            border-color: var(--red);
+            color: var(--red);
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        
+        @media (max-width: 768px) {
+            body { padding: 1rem; }
+            .header h1 { font-size: 1.8rem; }
+            .progress-stats { gap: 1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🧪 LLM Reasoning 学习路线</h1>
+        <p>从 Chain-of-Thought 到 RL-based Reasoning，深入理解大模型推理能力的前沿</p>
+    </div>
+
+    <div class="progress-container">
+        <div class="progress-text">
+            <span id="progress-label">总进度</span>
+            <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-stats">
+            <div class="stat"><div class="stat-dot" style="background:var(--green)"></div><span id="stat-done">0</span> 已完成</div>
+            <div class="stat"><div class="stat-dot" style="background:var(--text-muted)"></div><span id="stat-total">0</span> 总计</div>
+            <div class="stat"><div class="stat-dot" style="background:var(--yellow)"></div><span id="stat-exercises">0</span> 练习完成</div>
+            <button class="reset-btn" onclick="resetProgress()">🔄 重置进度</button>
+        </div>
+    </div>
+
+    <!-- Phase 1: Foundations of Reasoning -->
+    <div class="phase open" data-phase="1">
+        <div class="phase-header" onclick="togglePhase(this)">
+            <div class="phase-icon" style="background:rgba(88,166,255,0.15)">💡</div>
+            <div class="phase-title">
+                <h2>阶段一：推理基础与 Prompting</h2>
+                <div class="meta">CoT · Few-shot · Self-Consistency · Prompting 范式 ｜ 2 周</div>
+            </div>
+            <div class="phase-progress" id="phase-1-progress">0/0</div>
+            <div class="phase-chevron">▶</div>
+        </div>
+        <div class="phase-body">
+            <div class="section">
+                <h3>1.1 Chain-of-Thought 与推理 Prompting</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2201.11903" target="_blank">Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</a> — Wei et al. 2022<span class="tag tag-key">奠基</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2205.11916" target="_blank">Large Language Models are Zero-Shot Reasoners</a> — Kojima et al.（"Let's think step by step"）<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2203.11171" target="_blank">Self-Consistency Improves Chain of Thought Reasoning</a> — Wang et al.<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2211.01910" target="_blank">PAL: Program-Aided Language Models</a> — 用代码辅助推理<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2302.00923" target="_blank">Faithful Chain-of-Thought Reasoning</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-6">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2305.10601" target="_blank">Tree of Thoughts: Deliberate Problem Solving with LLMs</a> — Yao et al.<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-7">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2308.09687" target="_blank">Graph of Thoughts: Solving Elaborate Problems with Large Language Models</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+
+                <h4>📖 综述与博客</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-8">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2212.10403" target="_blank">Towards Reasoning in Large Language Models: A Survey</a><span class="tag tag-paper">综述</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-1-9">
+                    <div class="item-content">
+                        <a href="https://www.promptingguide.ai/techniques/cot" target="_blank">Prompting Guide: Chain-of-Thought</a> — 实用指南<span class="tag tag-code">参考</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="1-1-e1" data-exercise="true">
+                        <div class="item-content">在 GSM8K（数学题）上对比：direct answer vs CoT vs Self-Consistency(n=5) vs Self-Consistency(n=20) 的准确率</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="1-1-e2" data-exercise="true">
+                        <div class="item-content">实现 Tree of Thoughts：用 BFS 在 Game of 24 上搜索，记录搜索树大小 vs 成功率的关系</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="1-1-e3" data-exercise="true">
+                        <div class="item-content">实现 PAL：对比 CoT（纯文本推理）vs PAL（生成 Python 代码执行）在多步数学推理上的表现</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="1-1-e4" data-exercise="true">
+                        <div class="item-content">分析 CoT 的 failure modes：收集 50 个 CoT 推理错误 case，分类错误类型（计算错误、逻辑跳跃、前提错误）</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>1.2 Reasoning 能力的涌现与 Scaling</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="1-2-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2206.07682" target="_blank">Emergent Abilities of Large Language Models</a> — Wei et al.<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-2-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2001.08361" target="_blank">Scaling Laws for Neural Language Models</a> — Kaplan et al.<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-2-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2304.15004" target="_blank">Are Emergent Abilities of Large Language Models a Mirage?</a> — Schaeffer et al.<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="1-2-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2210.11610" target="_blank">Scaling Instruction-Finetuned Language Models (Flan-PaLM)</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 2: Search & Verification -->
+    <div class="phase" data-phase="2">
+        <div class="phase-header" onclick="togglePhase(this)">
+            <div class="phase-icon" style="background:rgba(188,140,255,0.15)">🔍</div>
+            <div class="phase-title">
+                <h2>阶段二：搜索、验证与 Test-Time Compute</h2>
+                <div class="meta">Verifier · Best-of-N · MCTS · Test-Time Scaling ｜ 3 周</div>
+            </div>
+            <div class="phase-progress" id="phase-2-progress">0/0</div>
+            <div class="phase-chevron">▶</div>
+        </div>
+        <div class="phase-body">
+            <div class="section">
+                <h3>2.1 Reward Models 与验证器</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="2-1-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2110.14168" target="_blank">Training Verifiers to Solve Math Word Problems (GSM8K)</a> — Cobbe et al.<span class="tag tag-key">奠基</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-1-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2305.20050" target="_blank">Let's Verify Step by Step</a> — Lightman et al.（PRM vs ORM）<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-1-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2406.06592" target="_blank">Generative Verifiers: Reward Modeling as Next-Token Prediction</a> — Google<span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-1-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2312.08935" target="_blank">Math-Shepherd: Verify and Reinforce LLMs Step-by-step</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-1-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2408.03314" target="_blank">OmegaPRM: Improve Mathematical Reasoning with Process Reward Models</a><span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="2-1-e1" data-exercise="true">
+                        <div class="item-content"><strong>训练一个 ORM (Outcome Reward Model)</strong>：收集 GSM8K correct/incorrect solutions，训练二分类器，用于 Best-of-N 选择</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="2-1-e2" data-exercise="true">
+                        <div class="item-content">实现 Best-of-N sampling：生成 N 条推理路径 → ORM 打分 → 选最优，画出 N vs accuracy 曲线</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="2-1-e3" data-exercise="true">
+                        <div class="item-content"><strong>训练 PRM (Process Reward Model)</strong>：标注 step-level correctness，训练 step verifier，对比 PRM vs ORM 指导搜索的效果</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>2.2 Test-Time Compute & Search</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="2-2-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2408.03314" target="_blank">Scaling LLM Test-Time Compute Optimally</a> — Snell et al. (DeepMind)<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-2-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2406.07394" target="_blank">Q*: Improving Multi-step Reasoning for LLMs with Deliberative Planning</a><span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-2-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2309.17452" target="_blank">Alphallm: Integrating MCTS and LLMs</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-2-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2310.04406" target="_blank">Language Agent Tree Search (LATS)</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-2-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2402.10963" target="_blank">Chain-of-Thought Reasoning Without Prompting</a> — 内在 CoT<span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="2-2-6">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.12948" target="_blank">DeepSeek-R1 技术报告</a> — Test-time compute 的工业化实践<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="2-2-e1" data-exercise="true">
+                        <div class="item-content"><strong>实现 MCTS + LLM</strong>：用 LLM 作为 policy（生成下一步） + PRM 作为 value function，在数学题上做 tree search</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="2-2-e2" data-exercise="true">
+                        <div class="item-content">实现 Test-Time Compute 实验：固定模型，对比 1x/5x/20x/100x compute budget（通过增加采样+验证）的性能提升</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="2-2-e3" data-exercise="true">
+                        <div class="item-content">实现 beam search over reasoning steps：每步生成 k 个候选 → PRM 打分 → 保留 top-b → 继续，对比 greedy vs beam</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="2-2-e4" data-exercise="true">
+                        <div class="item-content">分析 test-time compute 的 diminishing returns：画出 compute vs accuracy 曲线，找到 sweet spot</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 3: Training Reasoning -->
+    <div class="phase" data-phase="3">
+        <div class="phase-header" onclick="togglePhase(this)">
+            <div class="phase-icon" style="background:rgba(63,185,80,0.15)">🎯</div>
+            <div class="phase-title">
+                <h2>阶段三：训练推理能力</h2>
+                <div class="meta">SFT on CoT · Rejection Sampling · Distillation ｜ 3 周</div>
+            </div>
+            <div class="phase-progress" id="phase-3-progress">0/0</div>
+            <div class="phase-chevron">▶</div>
+        </div>
+        <div class="phase-body">
+            <div class="section">
+                <h3>3.1 监督微调推理能力</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="3-1-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2308.01825" target="_blank">WizardMath: Empowering Mathematical Reasoning for LLMs</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="3-1-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2309.12284" target="_blank">MetaMath: Bootstrap Your Own Mathematical Questions</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="3-1-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2403.04706" target="_blank">OpenMathInstruct: A Large-Scale Dataset for Math Reasoning</a> — NVIDIA<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="3-1-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2310.06825" target="_blank">Orca 2: Teaching Small Language Models How to Reason</a> — Microsoft<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="3-1-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2401.04088" target="_blank">DeepSeekMath: Pushing the Limits of Mathematical Reasoning</a><span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="3-1-e1" data-exercise="true">
+                        <div class="item-content">用 GPT-4/Claude 生成 GSM8K 风格的 CoT 训练数据（10K 条），SFT 微调 Llama-3-8B，测量 GSM8K/MATH 提升</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="3-1-e2" data-exercise="true">
+                        <div class="item-content"><strong>实现 Rejection Sampling Fine-tuning (RFT)</strong>：让模型自己生成 → 过滤正确答案 → 用正确 trajectory SFT → 重复多轮</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="3-1-e3" data-exercise="true">
+                        <div class="item-content">对比不同 CoT 数据质量的影响：human-written vs GPT-4 generated vs self-generated，哪种 SFT 效果最好？</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>3.2 知识蒸馏与推理迁移</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="3-2-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2212.10071" target="_blank">Distilling Step-by-Step! Outperforming Larger Language Models with Less Data</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="3-2-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2306.02707" target="_blank">Orca: Progressive Learning from Complex Explanation Traces</a> — Microsoft<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="3-2-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.12948" target="_blank">DeepSeek-R1: 从 R1 蒸馏到小模型</a> — distill R1 → Qwen/Llama<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="3-2-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2411.01154" target="_blank">Sky-T1: Reasoning Training Recipe from Scratch</a><span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="3-2-e1" data-exercise="true">
+                        <div class="item-content">蒸馏实验：用 DeepSeek-R1/GPT-4o 的 long CoT 输出训练 Qwen-2.5-7B，对比与直接 SFT 短 CoT 的效果差异</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="3-2-e2" data-exercise="true">
+                        <div class="item-content">分析蒸馏后的 reasoning trace：小模型是否真正"学会"了推理，还是只学会了格式？设计实验验证</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 4: RL for Reasoning -->
+    <div class="phase" data-phase="4">
+        <div class="phase-header" onclick="togglePhase(this)">
+            <div class="phase-icon" style="background:rgba(247,120,186,0.15)">🎮</div>
+            <div class="phase-title">
+                <h2>阶段四：强化学习训练推理（核心前沿）</h2>
+                <div class="meta">RLHF · GRPO · Rule-based Reward · DeepSeek-R1 ｜ 4 周</div>
+            </div>
+            <div class="phase-progress" id="phase-4-progress">0/0</div>
+            <div class="phase-chevron">▶</div>
+        </div>
+        <div class="phase-body">
+            <div class="note-box">
+                <strong>⚡ 这是当前最前沿的方向</strong>：DeepSeek-R1 证明了纯 RL（不需要 SFT）可以让模型涌现出 long CoT、self-verification、backtracking 等推理行为。理解这条路线是理解 2024-2025 reasoning 进展的关键。
+            </div>
+
+            <div class="section">
+                <h3>4.1 RLHF / PPO 基础</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="4-1-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2203.02155" target="_blank">Training Language Models to Follow Instructions with Human Feedback (InstructGPT)</a><span class="tag tag-key">奠基</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-1-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/1707.06347" target="_blank">Proximal Policy Optimization (PPO)</a> — Schulman et al.<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-1-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2305.18438" target="_blank">Direct Preference Optimization (DPO)</a> — Rafailov et al.<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-1-4">
+                    <div class="item-content">
+                        <a href="https://huggingface.co/blog/rlhf" target="_blank">HuggingFace RLHF Blog</a> — 图文讲解 RLHF pipeline<span class="tag tag-code">博客</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-1-5">
+                    <div class="item-content">
+                        <a href="https://github.com/OpenRLHF/OpenRLHF" target="_blank">OpenRLHF</a> — 开源 RLHF 框架<span class="tag tag-code">代码</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>4.2 RL for Reasoning: DeepSeek-R1 路线</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="4-2-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.12948" target="_blank">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</a><span class="tag tag-key">必读</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-2-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2402.03300" target="_blank">DeepSeekMath: GRPO (Group Relative Policy Optimization)</a><span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-2-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.04519" target="_blank">PRIME: Process Reinforcement through Implicit Rewards</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-2-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2503.04642" target="_blank">DAPO: An Open-Source LLM Reinforcement Learning System</a> — ByteDance<span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-2-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2505.00949" target="_blank">VAPO: Efficient and Reliable Reinforcement Learning for LLM Reasoning</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-2-6">
+                    <div class="item-content">
+                        <a href="https://github.com/volcengine/verl" target="_blank">veRL</a> — RL training framework（Chuang 你熟悉的）<span class="tag tag-code">代码</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-2-7">
+                    <div class="item-content">
+                        <a href="https://github.com/huggingface/open-r1" target="_blank">Open-R1</a> — HuggingFace 复现 DeepSeek-R1 的开源项目<span class="tag tag-code">代码</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="4-2-e1" data-exercise="true">
+                        <div class="item-content"><strong>复现 DeepSeek-R1-Zero 的核心实验</strong>：用 rule-based reward（答案正确性 + 格式约束）对 Qwen-2.5-7B 做 GRPO，观察是否涌现 long CoT</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="4-2-e2" data-exercise="true">
+                        <div class="item-content">实现 GRPO 算法：对比 GRPO vs PPO vs REINFORCE 在数学推理任务上的训练稳定性和最终性能</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="4-2-e3" data-exercise="true">
+                        <div class="item-content">设计 reward function 实验：对比 outcome-only reward vs process reward vs mixed reward 对推理质量的影响</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="4-2-e4" data-exercise="true">
+                        <div class="item-content">分析 RL 训练过程中涌现的行为：跟踪 response length、self-correction 频率、backtracking 次数随 training step 的变化</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="4-2-e5" data-exercise="true">
+                        <div class="item-content">用 veRL/OpenRLHF 搭建完整 RL 训练 pipeline：数据生成 → rollout → reward → policy update，在 4-8 GPU 上跑通</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>4.3 Reward Design for Reasoning</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="4-3-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2305.20050" target="_blank">Let's Verify Step by Step (PRM800K)</a> — Process Reward<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-3-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2406.06592" target="_blank">Generative Reward Models</a> — 用 LLM 本身作为 verifier<span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-3-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2404.12358" target="_blank">Reward Hacking in RLHF</a> — reward model 的脆弱性<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="4-3-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2504.16084" target="_blank">Reward Shaping for Reasoning</a> — 如何设计不 hack 的 reward<span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="4-3-e1" data-exercise="true">
+                        <div class="item-content">设计并实现 rule-based reward 用于数学推理：正确答案 +1，格式正确 +0.1，answer 为空 -0.5，测试不同 reward 组合的效果</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="4-3-e2" data-exercise="true">
+                        <div class="item-content">实现 reward hacking 检测：监控 RL 训练中 reward 上升但实际 accuracy 下降的情况，设计 early stopping 策略</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="4-3-e3" data-exercise="true">
+                        <div class="item-content">实现 implicit PRM（PRIME 方法）：用模型自身的 token probability 作为 step-level reward signal</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 5: Formal & Code Reasoning -->
+    <div class="phase" data-phase="5">
+        <div class="phase-header" onclick="togglePhase(this)">
+            <div class="phase-icon" style="background:rgba(210,153,34,0.15)">📐</div>
+            <div class="phase-title">
+                <h2>阶段五：形式化推理与代码验证</h2>
+                <div class="meta">Lean · Code Verification · Formal Math · Tool-Integrated Reasoning ｜ 3 周</div>
+            </div>
+            <div class="phase-progress" id="phase-5-progress">0/0</div>
+            <div class="phase-chevron">▶</div>
+        </div>
+        <div class="phase-body">
+            <div class="section">
+                <h3>5.1 形式化数学与定理证明</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="5-1-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2009.03393" target="_blank">Generative Language Modeling for Automated Theorem Proving (GPT-f)</a><span class="tag tag-key">奠基</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="5-1-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2210.12283" target="_blank">Draft, Sketch, and Prove: Guiding Formal Theorem Provers with Informal Proofs</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="5-1-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2306.15626" target="_blank">LeanDojo: Theorem Proving with Retrieval-Augmented Language Models</a><span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="5-1-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.14783" target="_blank">DeepSeek-Prover-V2: Advancing Formal Mathematical Reasoning</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="5-1-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2405.14333" target="_blank">AlphaProof: Solving IMO Problems with AI</a> — DeepMind<span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="5-1-6">
+                    <div class="item-content">
+                        <a href="https://leanprover-community.github.io/" target="_blank">Lean 4 / Mathlib</a> — 形式化数学工具链<span class="tag tag-code">工具</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="5-1-e1" data-exercise="true">
+                        <div class="item-content">学 Lean 4 基础：完成 Natural Number Game，理解 tactics (intro, apply, rw, simp)</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="5-1-e2" data-exercise="true">
+                        <div class="item-content">实现 LLM → Lean pipeline：LLM 生成 proof sketch → 翻译为 Lean tactic → 用 Lean 验证 → 反馈错误让 LLM 修改</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="5-1-e3" data-exercise="true">
+                        <div class="item-content">在 miniF2F benchmark 上评估 LLM 证明能力：对比 few-shot prompting vs fine-tuned model</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>5.2 Tool-Integrated Reasoning (TIR)</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="5-2-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2211.12588" target="_blank">Solving Quantitative Reasoning Problems with Language Models (Minerva)</a> — Google<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="5-2-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2309.17452" target="_blank">ToRA: A Training-Free Tool-Integrated Reasoning Agent</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="5-2-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2402.14903" target="_blank">OpenCodeInterpreter: Integrating Code Generation with Execution</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="5-2-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.12948" target="_blank">DeepSeek-R1: 自然涌现 code reasoning</a> — RL 训练中模型自发使用代码验证<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="5-2-e1" data-exercise="true">
+                        <div class="item-content">实现 Tool-Integrated Reasoning：模型推理过程中可以调用 Python 执行代码（计算、验证），结果回传继续推理</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="5-2-e2" data-exercise="true">
+                        <div class="item-content">对比 pure CoT vs CoT+code execution 在 MATH 数据集上的表现（特别是计算密集型题目）</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="5-2-e3" data-exercise="true">
+                        <div class="item-content">训练模型自主决定何时使用工具：让模型学会在自然语言推理和代码执行之间切换</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 6: Advanced Reasoning Paradigms -->
+    <div class="phase" data-phase="6">
+        <div class="phase-header" onclick="togglePhase(this)">
+            <div class="phase-icon" style="background:rgba(248,81,73,0.15)">🌀</div>
+            <div class="phase-title">
+                <h2>阶段六：高级推理范式</h2>
+                <div class="meta">Slow Thinking · Self-Play · Curriculum · Multi-turn Reasoning ｜ 3 周</div>
+            </div>
+            <div class="phase-progress" id="phase-6-progress">0/0</div>
+            <div class="phase-chevron">▶</div>
+        </div>
+        <div class="phase-body">
+            <div class="section">
+                <h3>6.1 "Thinking" 模型与 Long CoT</h3>
+                <h4>📚 核心论文与资源</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="6-1-1">
+                    <div class="item-content">
+                        <a href="https://openai.com/index/learning-to-reason-with-llms/" target="_blank">OpenAI o1: Learning to Reason</a> — 官方博客<span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-1-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.12948" target="_blank">DeepSeek-R1</a> — 开源的 "thinking" model 训练全流程<span class="tag tag-key">必读</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-1-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2503.01307" target="_blank">QwQ-32B: Embracing the Power of Reinforcement Learning</a> — Alibaba<span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-1-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2505.08120" target="_blank">Kimi-K2: A Frontier-Class AI Model Built with Muon</a> — Moonshot<span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-1-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2504.13837" target="_blank">s1: Simple Test-Time Scaling</a> — 用 "Wait" token 控制 thinking budget<span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-1-6">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2503.04697" target="_blank">Thoughts Are All Over the Place: On the Underthinking of o1-Like LLMs</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="6-1-e1" data-exercise="true">
+                        <div class="item-content">分析 DeepSeek-R1 的 thinking trace：收集 100 条推理 trace，分类推理模式（backtracking, verification, hypothesis testing, decomposition）</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="6-1-e2" data-exercise="true">
+                        <div class="item-content">实现 thinking budget 控制：训练模型根据题目难度动态调整推理长度（简单题短推理，难题长推理）</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="6-1-e3" data-exercise="true">
+                        <div class="item-content">对比 o1/R1/QwQ 在不同任务上的推理风格差异，总结各自的优势模式</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>6.2 Self-Play 与 Self-Improvement</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="6-2-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2404.06130" target="_blank">Self-Play Preference Optimization (SPIN)</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-2-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2308.08998" target="_blank">ReST (Reinforced Self-Training)</a> — Google<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-2-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2312.06585" target="_blank">Self-Play Fine-Tuning Converts Weak Language Models to Strong</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-2-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2404.03715" target="_blank">Self-Rewarding Language Models</a> — Meta<span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-2-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.11425" target="_blank">Journey Learning: Explore, Evaluate, Improve LLM Reasoning</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="6-2-e1" data-exercise="true">
+                        <div class="item-content">实现 iterative self-improvement：模型生成 → 自我评分 → 保留最优 → 再训练，跑 3-5 轮，观察是否能持续提升</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="6-2-e2" data-exercise="true">
+                        <div class="item-content">检测 self-improvement 的 ceiling：在什么条件下模型无法再自我提升？分析 collapse 的原因</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>6.3 Curriculum Learning & Data Strategy</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="6-3-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2501.12948" target="_blank">DeepSeek-R1: 冷启动 → RL → 拒绝采样 → 再 RL 的多阶段策略</a><span class="tag tag-key">关键</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-3-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2407.10671" target="_blank">NuminaMath: Training Data and Methods for Competition Math</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="6-3-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2402.03300" target="_blank">DeepSeekMath: Iterative RL with Data Curation</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="6-3-e1" data-exercise="true">
+                        <div class="item-content">实现难度 curriculum：按题目难度排序（易→难），对比 curriculum training vs random training 的收敛速度</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="6-3-e2" data-exercise="true">
+                        <div class="item-content">实现 selective data 策略：只在模型 pass rate 在 10%-90% 之间的题目上做 RL（太简单/太难都不训），测量效率提升</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 7: Evaluation & Benchmarks -->
+    <div class="phase" data-phase="7">
+        <div class="phase-header" onclick="togglePhase(this)">
+            <div class="phase-icon" style="background:rgba(240,136,62,0.15)">📊</div>
+            <div class="phase-title">
+                <h2>阶段七：评估与 Benchmark</h2>
+                <div class="meta">MATH · AIME · GPQA · LiveBench · 推理评估方法论 ｜ 2 周</div>
+            </div>
+            <div class="phase-progress" id="phase-7-progress">0/0</div>
+            <div class="phase-chevron">▶</div>
+        </div>
+        <div class="phase-body">
+            <div class="section">
+                <h3>7.1 数学推理 Benchmark</h3>
+                <div class="item">
+                    <input type="checkbox" data-id="7-1-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2103.03874" target="_blank">MATH Dataset</a> — Hendrycks et al.（高中/竞赛数学）<span class="tag tag-key">基准</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="7-1-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2110.14168" target="_blank">GSM8K</a> — 小学数学应用题<span class="tag tag-code">基准</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="7-1-3">
+                    <div class="item-content">
+                        <a href="https://artofproblemsolving.com/wiki/index.php/AMC_Problems_and_Solutions" target="_blank">AMC/AIME/Olympiad 数据集</a> — 竞赛级别<span class="tag tag-code">基准</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="7-1-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2404.06135" target="_blank">FrontierMath: A Benchmark for Advanced Mathematical Reasoning</a> — Epoch AI<span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>7.2 通用推理 Benchmark</h3>
+                <div class="item">
+                    <input type="checkbox" data-id="7-2-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2311.12022" target="_blank">GPQA: A Graduate-Level Google-Proof Q&A Benchmark</a><span class="tag tag-key">基准</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="7-2-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2406.19314" target="_blank">LiveBench: A Challenging, Contamination-Free LLM Benchmark</a><span class="tag tag-new">基准</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="7-2-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2311.16502" target="_blank">MMLU-Pro</a> — 多学科推理<span class="tag tag-code">基准</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="7-2-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2502.03556" target="_blank">Humanity's Last Exam</a> — 超难推理基准<span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="7-2-5">
+                    <div class="item-content">
+                        <a href="https://github.com/openai/simple-evals" target="_blank">OpenAI Simple-Evals</a> — 标准化评估框架<span class="tag tag-code">代码</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>7.3 评估方法论</h3>
+                <h4>📚 核心论文</h4>
+                <div class="item">
+                    <input type="checkbox" data-id="7-3-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2407.01370" target="_blank">Data Contamination in LLM Benchmarks</a> — 数据污染检测<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="7-3-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2402.14992" target="_blank">Can LLMs Reason? A Benchmark for Formal Reasoning Evaluation</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+
+                <h4>🏋️ 练习</h4>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="7-3-e1" data-exercise="true">
+                        <div class="item-content">搭建完整评估 pipeline：支持 GSM8K / MATH / AIME，自动计算 pass@1, pass@k, majority vote 指标</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="7-3-e2" data-exercise="true">
+                        <div class="item-content">实现 difficulty-stratified evaluation：按题目难度分层报告性能，分析模型在哪个难度级别开始失败</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="7-3-e3" data-exercise="true">
+                        <div class="item-content">设计一个 contamination-free 评估集：自己出 50 道新数学题（不在任何公开数据集中），测试模型真实推理能力</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 8: Frontier Research -->
+    <div class="phase" data-phase="8">
+        <div class="phase-header" onclick="togglePhase(this)">
+            <div class="phase-icon" style="background:rgba(57,211,83,0.15)">🚀</div>
+            <div class="phase-title">
+                <h2>阶段八：开放问题与最新前沿</h2>
+                <div class="meta">Reasoning 的本质 · Scaling 极限 · 2025 新方向 ｜ 持续跟踪</div>
+            </div>
+            <div class="phase-progress" id="phase-8-progress">0/0</div>
+            <div class="phase-chevron">▶</div>
+        </div>
+        <div class="phase-body">
+            <div class="section">
+                <h3>8.1 LLM 真的会推理吗？</h3>
+                <div class="item">
+                    <input type="checkbox" data-id="8-1-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2410.05229" target="_blank">GSM-Symbolic: Understanding the Limitations of Mathematical Reasoning in LLMs</a> — Apple<span class="tag tag-new">2024</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-1-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2405.04434" target="_blank">Alice in Wonderland: Simple Tasks Showing Complete Reasoning Breakdown in LLMs</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-1-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2307.02477" target="_blank">Faith and Fate: Limits of Transformers on Compositionality</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-1-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2403.04121" target="_blank">Do Large Language Models Reason or Just Recite?</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-1-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2410.21333" target="_blank">Reasoning or Reciting? Exploring the Capabilities and Limitations of Language Models Through Counterfactual Tasks</a><span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>8.2 Scaling 的极限与新范式</h3>
+                <div class="item">
+                    <input type="checkbox" data-id="8-2-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2404.10102" target="_blank">Will Scaling Solve Reasoning?</a> — 讨论 scaling laws 在推理上的适用性<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-2-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2502.11089" target="_blank">Scaling and Efficiency of Language Models (2025 综述)</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-2-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2405.04434" target="_blank">System 1 vs System 2 Thinking in LLMs</a> — Dual Process Theory 视角<span class="tag tag-paper">论文</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>8.3 2025 最新方向</h3>
+                <div class="item">
+                    <input type="checkbox" data-id="8-3-1">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2505.07291" target="_blank">Reasoning Models: Towards Unified Reasoning Training</a> — RL + verification 统一框架<span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-3-2">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2504.02495" target="_blank">Agentic Reasoning: Reasoning as a Multi-Turn Process</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-3-3">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2502.03373" target="_blank">Multimodal Reasoning: Vision + Language</a> — 跨模态推理<span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-3-4">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2504.15785" target="_blank">Efficient Reasoning: Reducing Inference Cost for Reasoning Models</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+                <div class="item">
+                    <input type="checkbox" data-id="8-3-5">
+                    <div class="item-content">
+                        <a href="https://arxiv.org/abs/2505.02279" target="_blank">Reasoning Contamination: When Test Data Leaks into Reasoning Traces</a><span class="tag tag-new">2025</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>8.4 开放研究问题</h3>
+                <div class="note-box">
+                    <p>以下是当前 LLM Reasoning 领域的核心开放问题，适合作为研究方向：</p>
+                </div>
+                <div class="exercise-box">
+                    <div class="item">
+                        <input type="checkbox" data-id="8-4-e1" data-exercise="true">
+                        <div class="item-content"><strong>如何高效获得 process supervision signal？</strong>人工标注太贵，自动标注噪声大，有没有更好的方法？</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="8-4-e2" data-exercise="true">
+                        <div class="item-content"><strong>Reasoning 的泛化性</strong>：在数学上训练出的推理能力能否迁移到科学/法律/医学推理？迁移的边界在哪？</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="8-4-e3" data-exercise="true">
+                        <div class="item-content"><strong>如何控制 reasoning 的效率</strong>：不是所有问题都需要 100K token 的思考，如何让模型学会"快思考"和"慢思考"的切换？</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="8-4-e4" data-exercise="true">
+                        <div class="item-content"><strong>Reward Hacking 在 reasoning RL 中的表现</strong>：模型如何"欺骗" reward model？如何检测和防御？</div>
+                    </div>
+                    <div class="item">
+                        <input type="checkbox" data-id="8-4-e5" data-exercise="true">
+                        <div class="item-content"><strong>小模型能否真正推理？</strong>1B-7B 模型通过蒸馏获得的推理能力是否 robust？是否只是 pattern matching？</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>进度自动保存在浏览器 localStorage | 制作于 2026-05</p>
+        <p style="margin-top: 0.5rem">⚡ by Nimble | 论文链接截至 2025 年中</p>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'llm-reasoning-roadmap-progress';
+
+    function loadProgress() {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : {};
+    }
+
+    function saveProgress() {
+        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+        const progress = {};
+        checkboxes.forEach(cb => {
+            if (cb.checked) progress[cb.dataset.id] = true;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+        updateUI();
+    }
+
+    function updateUI() {
+        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+        const total = checkboxes.length;
+        let done = 0;
+        let exercises = 0;
+
+        checkboxes.forEach(cb => {
+            if (cb.checked) {
+                done++;
+                if (cb.dataset.exercise) exercises++;
+                cb.closest('.item').querySelector('.item-content').classList.add('done');
+            } else {
+                cb.closest('.item').querySelector('.item-content').classList.remove('done');
+            }
+        });
+
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        document.getElementById('progress-fill').style.width = pct + '%';
+        document.getElementById('progress-pct').textContent = pct + '%';
+        document.getElementById('stat-done').textContent = done;
+        document.getElementById('stat-total').textContent = total;
+        document.getElementById('stat-exercises').textContent = exercises;
+
+        document.querySelectorAll('.phase').forEach(phase => {
+            const phaseNum = phase.dataset.phase;
+            const phaseCbs = phase.querySelectorAll('input[type="checkbox"]');
+            const phaseDone = Array.from(phaseCbs).filter(cb => cb.checked).length;
+            const el = document.getElementById(`phase-${phaseNum}-progress`);
+            if (el) el.textContent = `${phaseDone}/${phaseCbs.length}`;
+        });
+    }
+
+    function resetProgress() {
+        if (confirm('确定要重置所有学习进度吗？')) {
+            localStorage.removeItem(STORAGE_KEY);
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            updateUI();
+        }
+    }
+
+    function togglePhase(header) {
+        const phase = header.closest('.phase');
+        phase.classList.toggle('open');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const progress = loadProgress();
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            if (progress[cb.dataset.id]) cb.checked = true;
+            cb.addEventListener('change', saveProgress);
+        });
+        updateUI();
+    });
+</script>
+</body>
+</html>
